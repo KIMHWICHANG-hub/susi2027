@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027학년도 수시모집요강 검색기</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<style>
+:root{
+  --navy:#0D2B6E; --navy-deep:#081d4d; --navy-soft:#1a3d8a;
+  --gold:#C9A84C; --gold-soft:#e0c878; --gold-deep:#a8893a;
+  --ink:#1a2238; --mute:#6b7693; --line:#e6e9f2;
+  --bg:#f4f5fa; --card:#ffffff;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:'Pretendard','맑은 고딕','Malgun Gothic',sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+
+/* ===== Header ===== */
+.hero{
+  background:
+    radial-gradient(circle at 85% -10%, rgba(201,168,76,.22), transparent 45%),
+    linear-gradient(135deg,var(--navy-deep) 0%,var(--navy) 55%,var(--navy-soft) 100%);
+  color:#fff; padding:34px 20px 30px; position:relative; overflow:hidden;
+}
+.hero::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:3px; z-index:2;
+  background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold-soft) 50%,var(--gold) 70%,transparent);
+}
+.stars{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+.hero-inner{max-width:1080px;margin:0 auto;position:relative;z-index:1}
+.hero-text{position:relative;z-index:2;max-width:calc(100% - 160px)}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:12px;letter-spacing:.18em;color:var(--gold-soft);
+  font-weight:600;margin-bottom:12px;text-transform:uppercase;
+}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--gold);transform-origin:left;animation:lineGrow .8s .15s cubic-bezier(.2,.8,.2,1) both}
+h1{
+  font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.18;
+}
+h1 .yr{color:var(--gold-soft)}
+.sub{margin-top:9px;color:#c3cbe4;font-size:14px;font-weight:400}
+.sub b{color:#fff;font-weight:700}
+
+/* 진입 애니메이션 */
+.reveal{opacity:0;transform:translateY(14px);animation:fadeUp .7s cubic-bezier(.2,.8,.2,1) both}
+.eyebrow{animation-delay:.05s}
+h1.reveal{animation-delay:.18s}
+.sub.reveal{animation-delay:.32s}
+@keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+@keyframes lineGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ===== 나침반 ===== */
+.compass{
+  position:absolute;top:50%;right:6px;transform:translateY(-50%);
+  width:130px;height:130px;z-index:1;
+  opacity:0;animation:compassIn 1s .4s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes compassIn{from{opacity:0;transform:translateY(-50%) scale(.85) rotate(-25deg)}to{opacity:1;transform:translateY(-50%) scale(1) rotate(0)}}
+.compass .glow{filter:blur(.4px)}
+.compass .bezel{transform-origin:100px 100px;animation:bezelSpin 60s linear infinite}
+@keyframes bezelSpin{to{transform:rotate(360deg)}}
+.compass .needle{transform-origin:100px 100px;animation:seek 9s cubic-bezier(.45,.05,.4,1) infinite}
+@keyframes seek{
+  0%{transform:rotate(0deg)}
+  18%{transform:rotate(118deg)}
+  30%{transform:rotate(96deg)}
+  38%{transform:rotate(104deg)}
+  44%{transform:rotate(100deg)}
+  62%{transform:rotate(238deg)}
+  74%{transform:rotate(214deg)}
+  82%{transform:rotate(222deg)}
+  88%{transform:rotate(218deg)}
+  100%{transform:rotate(360deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .compass .bezel,.compass .needle{animation:none}
+  .reveal,.compass{animation:none;opacity:1;transform:none}
+  .compass{transform:translateY(-50%)}
+  .eyebrow::before{animation:none;transform:none}
+}
+
+/* ===== Search ===== */
+.searchwrap{
+  position:sticky;top:0;z-index:50;
+  background:rgba(244,245,250,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  padding:14px 20px;
+}
+.searchbar{max-width:1080px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.searchbox{flex:1;min-width:200px;position:relative}
+.searchbox svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mute)}
+#q{
+  width:100%;padding:13px 16px 13px 44px;font-size:15px;
+  border:1.5px solid var(--line);border-radius:13px;background:#fff;
+  font-family:inherit;color:var(--ink);outline:none;transition:.15s;
+}
+#q:focus{border-color:var(--navy);box-shadow:0 0 0 4px rgba(13,43,110,.09)}
+#q::placeholder{color:#a3abc4}
+.favbtn{
+  display:inline-flex;align-items:center;gap:6px;padding:12px 16px;
+  border:1.5px solid var(--line);border-radius:13px;background:#fff;
+  font-family:inherit;font-size:14px;font-weight:600;color:var(--mute);
+  cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.favbtn svg{width:16px;height:16px}
+.favbtn.on{background:var(--navy);border-color:var(--navy);color:var(--gold-soft)}
+.favbtn.on svg{fill:var(--gold-soft);color:var(--gold-soft)}
+
+/* ===== 사용 매뉴얼 (접기/펴기) ===== */
+.manual{
+  max-width:1080px;margin:16px auto 0;padding:0 20px;
+}
+.manual summary{
+  list-style:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fff;border:1px solid var(--line);border-radius:13px;
+  padding:13px 16px;transition:.15s;position:relative;overflow:hidden;
+}
+.manual summary::-webkit-details-marker{display:none}
+.manual summary::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(var(--gold),var(--gold-deep));
+}
+.manual summary:hover{border-color:var(--gold);box-shadow:0 4px 14px -8px rgba(201,168,76,.5)}
+.m-left{display:flex;align-items:center;gap:11px;font-size:14px;color:var(--ink)}
+.m-left b{color:var(--navy);font-weight:700}
+.m-left span span{color:var(--mute);font-size:13.5px}
+.m-ico{width:20px;height:20px;color:var(--gold-deep);flex-shrink:0}
+.m-chev{width:18px;height:18px;color:var(--mute);transition:transform .25s ease;flex-shrink:0}
+.manual[open] .m-chev{transform:rotate(180deg)}
+.manual[open] summary{border-radius:13px 13px 0 0;border-bottom-color:transparent}
+.m-body{
+  background:#fff;border:1px solid var(--line);border-top:none;
+  border-radius:0 0 13px 13px;padding:6px 18px 18px;
+  animation:mOpen .28s ease both;
+}
+@keyframes mOpen{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.m-steps{list-style:none;display:flex;flex-direction:column;gap:13px;margin-top:10px}
+.m-steps li{display:flex;gap:12px;align-items:flex-start}
+.m-num{
+  flex-shrink:0;width:24px;height:24px;border-radius:50%;
+  background:var(--navy);color:var(--gold-soft);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:800;margin-top:1px;
+}
+.m-steps li div{font-size:14px;color:#3a4258;line-height:1.55}
+.m-steps li b{display:block;color:var(--navy);font-weight:700;font-size:14px;margin-bottom:1px}
+.m-steps em{font-style:normal;font-weight:700;color:var(--gold-deep);background:#faf4e3;padding:1px 6px;border-radius:5px;font-size:13px}
+.m-note{
+  margin-top:15px;padding-top:13px;border-top:1px dashed var(--line);
+  font-size:12.5px;color:var(--mute);line-height:1.5;
+}
+@media(prefers-reduced-motion:reduce){.m-body{animation:none}.m-chev{transition:none}}
+
+/* ===== 사용 매뉴얼 끝 ===== */
+
+/* ===== 권역 필터 칩 ===== */
+.regionbar{
+  max-width:1080px;margin:16px auto 0;padding:0 20px;
+  display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.regionbar::-webkit-scrollbar{display:none}
+.chip{
+  flex-shrink:0;display:inline-flex;align-items:center;gap:5px;
+  padding:7px 11px;border:1.5px solid var(--line);border-radius:30px;
+  background:#fff;font-family:inherit;font-size:12px;font-weight:600;
+  color:var(--mute);cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--rc,var(--mute));flex-shrink:0}
+.chip .cnt{font-size:11.5px;color:#aeb6cd;font-weight:700}
+.chip:hover{border-color:var(--rc,var(--navy));color:var(--ink)}
+.chip.on{background:var(--rc,var(--navy));border-color:var(--rc,var(--navy));color:#fff}
+.chip.on .cnt{color:rgba(255,255,255,.72)}
+.chip.on .dot{background:#fff}
+
+/* 카드 지역 태그 */
+.rtag{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:700;color:var(--rc,var(--mute));
+  margin-bottom:9px;letter-spacing:.01em;
+}
+.rtag .dot{width:7px;height:7px;border-radius:50%;background:var(--rc,var(--mute))}
+
+.meta{max-width:1080px;margin:18px auto 0;padding:0 20px;display:flex;justify-content:space-between;align-items:baseline}
+.count{font-size:13px;color:var(--mute)}
+.count b{color:var(--navy);font-weight:800;font-size:15px}
+.hint{font-size:12px;color:#9aa3bd}
+
+/* ===== Grid ===== */
+.grid{
+  max-width:1080px;margin:14px auto 60px;padding:0 20px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;
+}
+.card{
+  background:
+    var(--grain),
+    radial-gradient(130% 90% at 0% 0%, rgba(13,43,110,.045), transparent 52%),
+    linear-gradient(168deg,#ffffff 0%,#fafbff 60%,#f5f7fd 100%);
+  border:1px solid var(--line);border-radius:15px;
+  padding:16px 16px 14px;position:relative;transition:transform .18s ease,box-shadow .25s ease,border-color .18s;
+  display:flex;flex-direction:column;cursor:pointer;overflow:hidden;
+  box-shadow:0 1px 2px rgba(13,43,110,.05), 0 8px 18px -14px rgba(13,43,110,.22);
+}
+.card::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;z-index:3;
+  background:linear-gradient(var(--gold),var(--gold-deep));
+  transform:scaleY(0);transform-origin:top;transition:.22s;
+}
+/* 금색 광택 스윕 */
+.card::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+  background:linear-gradient(118deg,transparent 32%,rgba(201,168,76,.16) 48%,rgba(255,255,255,.25) 52%,transparent 64%);
+  opacity:0;transform:translateX(-30%);transition:opacity .4s ease,transform .55s cubic-bezier(.2,.7,.2,1);
+}
+.card>*{position:relative;z-index:1}
+.card:hover{border-color:var(--gold);box-shadow:0 4px 10px rgba(13,43,110,.08), 0 18px 34px -16px rgba(13,43,110,.4);transform:translateY(-3px)}
+.card:hover::before{transform:scaleY(1)}
+.card:hover::after{opacity:1;transform:translateX(0)}
+.card:hover .open{color:var(--navy)}
+.uname{font-size:16px;font-weight:700;letter-spacing:-.01em;padding-right:36px;line-height:1.3}
+.crow{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.size{
+  font-size:11.5px;font-weight:600;color:var(--mute);
+  background:#f0f2f9;padding:3px 9px;border-radius:20px;
+}
+.size.big{color:var(--gold-deep);background:#faf4e3}
+.open{font-size:12.5px;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:4px;transition:.15s}
+.open svg{width:13px;height:13px}
+/* star */
+.star{
+  position:absolute;top:12px;right:12px;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;border-radius:9px;
+  cursor:pointer;transition:.15s;z-index:4;
+  background:rgba(13,43,110,.05);
+}
+.star svg{width:18px;height:18px;color:#9aa3bd;fill:none;stroke-width:2;transition:.15s}
+.star:hover{background:rgba(201,168,76,.16)}
+.star:hover svg{color:var(--gold-deep)}
+.star.on{background:rgba(201,168,76,.18)}
+.star.on svg{color:var(--gold-deep);fill:var(--gold)}
+/* download */
+.dl{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-top:11px;padding:8px;border-top:1px dashed var(--line);
+  font-size:12.5px;font-weight:600;color:var(--mute);transition:.15s;border-radius:0 0 8px 8px;
+}
+.dl svg{width:14px;height:14px}
+.dl:hover{color:var(--navy)}
+
+.empty{text-align:center;padding:70px 20px;color:var(--mute)}
+.empty .big{font-size:18px;font-weight:700;color:var(--ink);margin-bottom:6px}
+
+footer{
+  text-align:center;padding:26px 20px 40px;color:#9aa3bd;font-size:12px;
+  border-top:1px solid var(--line);background:#fff;
+}
+footer b{color:var(--navy)}
+
+@media(max-width:600px){
+  .hero{padding:28px 18px 24px}
+  h1{font-size:24px}
+  .hero-text{max-width:calc(100% - 95px)}
+  .compass{width:88px;height:88px;right:0;opacity:.92}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:0 14px}
+  .searchwrap{padding:12px 14px}
+  .meta{padding:0 16px}
+  .regionbar{padding:0 14px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .manual{padding:0 14px}
+  .m-left span span{display:none}
+  .card{padding:14px 13px 12px;border-radius:13px}
+  .uname{font-size:14.5px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <canvas class="stars" id="stars" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <span class="eyebrow reveal">2027학년도 대학입학전형</span>
+      <h1 class="reveal"><span class="yr">2027</span>학년도 수시모집요강 <span style="color:var(--gold-soft)">검색기</span></h1>
+      <p class="sub reveal">전국 <b>151개 대학</b> 수시모집요강 원문 PDF · 대학명을 누르면 새 창에서 열립니다</p>
+    </div>
+    <svg class="compass" viewBox="0 0 200 200" aria-hidden="true">
+      <!-- 외곽 글로우 -->
+      <circle class="glow" cx="100" cy="100" r="74" fill="none" stroke="rgba(201,168,76,.16)" stroke-width="14"/>
+      <!-- 본체 링 -->
+      <circle cx="100" cy="100" r="72" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>
+      <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(201,168,76,.55)" stroke-width="1.5"/>
+      <!-- 회전 눈금 베젤 -->
+      <g class="bezel" stroke="rgba(201,168,76,.5)">
+        <g id="ticks"></g>
+      </g>
+      <!-- 방위 문자 -->
+      <g fill="#e0c878" font-family="Pretendard,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+        <text x="100" y="42">N</text>
+        <text x="100" y="167">S</text>
+        <text x="158" y="105">E</text>
+        <text x="42" y="105">W</text>
+      </g>
+      <!-- 바늘 -->
+      <g class="needle">
+        <polygon points="100,38 109,100 100,108 91,100" fill="#C9A84C"/>
+        <polygon points="100,162 109,100 100,92 91,100" fill="rgba(255,255,255,.55)"/>
+      </g>
+      <circle cx="100" cy="100" r="7" fill="#081d4d" stroke="#C9A84C" stroke-width="2"/>
+      <circle cx="100" cy="100" r="2" fill="#e0c878"/>
+    </svg>
+  </div>
+</header>
+
+<div class="searchwrap">
+  <div class="searchbar">
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="text" placeholder="대학명 검색 (초성 가능 · 예: ㄱㅊ → 가천대)" autocomplete="off">
+    </div>
+    <button class="favbtn" id="favToggle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6.5 7 .9-5 4.7 1.3 7L12 17.8 5.4 21l1.3-7-5-4.7 7-.9z"/></svg>
+      즐겨찾기
+    </button>
+  </div>
+</div>
+
+<details class="manual">
+  <summary>
+    <span class="m-left">
+      <svg class="m-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h6v18H6a2 2 0 0 1-2-2z"/><path d="M20 5a2 2 0 0 0-2-2h-6v18h6a2 2 0 0 0 2-2z"/></svg>
+      <span><b>사용 안내</b> · 처음 오셨다면 눌러주세요</span>
+    </span>
+    <svg class="m-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="m-body">
+    <ol class="m-steps">
+      <li><span class="m-num">1</span><div><b>대학 찾기</b>검색창에 대학명을 입력하세요. 초성도 됩니다 — <em>ㄱㅊ</em> 입력 시 <em>가천대</em>가 나옵니다.</div></li>
+      <li><span class="m-num">2</span><div><b>권역으로 좁히기</b>상단 <em>서울</em>·<em>경기·인천</em> 등 권역 버튼을 누르면 해당 지역 대학만 보입니다. <em>전체</em>를 누르면 다시 모두 보입니다.</div></li>
+      <li><span class="m-num">3</span><div><b>요강 보기</b>대학 카드를 누르면 새 창에서 모집요강 원문 PDF가 열립니다.</div></li>
+      <li><span class="m-num">4</span><div><b>다운로드</b>카드 아래 <em>다운로드</em> 버튼으로 PDF를 저장할 수 있습니다. 용량이 큰 대학(금색 배지)은 다소 시간이 걸릴 수 있습니다.</div></li>
+      <li><span class="m-num">5</span><div><b>즐겨찾기</b>카드 우측 <em>★</em>을 누르면 저장되고, 상단 <em>즐겨찾기</em> 버튼으로 모아볼 수 있습니다.</div></li>
+    </ol>
+    <p class="m-note">휴대폰·PC 모두 동일하게 사용하실 수 있습니다. 원문 PDF는 각 대학 공식 자료입니다.</p>
+  </div>
+</details>
+
+<div class="regionbar" id="regionbar"></div>
+
+<div class="meta">
+  <span class="count"><b id="cnt">151</b> / 151개 대학</span>
+  <span class="hint">★ 별표로 즐겨찾기 저장</span>
+</div>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  데이터 기준일 2026년 6월 · 원문 PDF는 각 대학 공식 자료입니다<br>
+  <b>© 2026 김휘창</b>
+</footer>
+
+<script>
+/* 나침반 눈금 생성 */
+(function(){
+  const g=document.getElementById('ticks'); if(!g) return;
+  let s='';
+  for(let i=0;i<36;i++){
+    const major=(i%9===0);
+    const len=major?9:5;
+    const w=major?2:1;
+    const op=major?.85:.4;
+    s+=`<line x1="100" y1="${28}" x2="100" y2="${28+len}" stroke-width="${w}" opacity="${op}" transform="rotate(${i*10} 100 100)"/>`;
+  }
+  g.innerHTML=s;
+})();
+
+const DATA = [{"n": "DGIST", "id": "13lLmqQoT8eCwa_8mmoJN1vzT94pcy0P0", "mb": 95.9, "r": "대구·경북"}, {"n": "GIST", "id": "1YhE-_n904rdoksF0XdZADIPEAdv-38Rq", "mb": 11.8, "r": "광주·전라"}, {"n": "KAIST", "id": "1D9W7LJIhMVSi_mGXzPnvowC-OAtz0PLT", "mb": 73.2, "r": "대전·충청·세종"}, {"n": "KENTECH", "id": "1ULc6czFGF3Ox74EBxVXWsRuYFytKiFq8", "mb": 59.4, "r": "광주·전라"}, {"n": "UNIST", "id": "1AZXuccftx1zKdrg4ZLt6IAF1PW54rrcZ", "mb": 37.6, "r": "부산·울산·경남"}, {"n": "가천대", "id": "1zoPCKrTTzRCsjDplDdxijGjtDevIKLzx", "mb": 3.9, "r": "경기·인천"}, {"n": "가톨릭관동대", "id": "1333A59qdzOqN8MdzTUbI3gekGHE1w74C", "mb": 0.8, "r": "강원"}, {"n": "가톨릭대", "id": "1NAmtc5-xndz3fBWbUH8nvvFJwhstFFR6", "mb": 1.2, "r": "경기·인천"}, {"n": "감리교신학대", "id": "1yMTmAMqCWMMc8Ejh5DKXXbDLdZoyQP2d", "mb": 0.5, "r": "서울"}, {"n": "강남대", "id": "1Zegr2s52OaPKfe6v_G8BkHISsNfWiAzY", "mb": 2.8, "r": "경기·인천"}, {"n": "강서대", "id": "1AoK17BXfqmIyfNFRyfKpyeeKidXdxlOl", "mb": 0.4, "r": "서울"}, {"n": "강원대(원주)", "id": "1HTkDIKzFoHfMpwkHX7KKJxX_jKJEoDsU", "mb": 1.7, "r": "강원"}, {"n": "강원대(춘천 삼척)", "id": "1y4Ojfm_PeELBnJq6yHEqwikD_PWy_ieo", "mb": 3.0, "r": "강원"}, {"n": "건국대", "id": "1ha9q9OGCSa23VyBn7lu8Tlr4JcKCHaVd", "mb": 14.4, "r": "서울"}, {"n": "건국대(글로컬)", "id": "1TBUVcGfm3VxVN1FFkVuv8DJOViMpTbt1", "mb": 2.7, "r": "대전·충청·세종"}, {"n": "건양대", "id": "1YkjDfYAR_JNzDdztgalfhywNbRLl_6Xs", "mb": 6.4, "r": "대전·충청·세종"}, {"n": "경기대", "id": "1yWYcDzNm4cHUE4G4Ev3sXbE0oi76gFQP", "mb": 2.0, "r": "경기·인천"}, {"n": "경동대", "id": "1DwnCmHlDBMVEvwT9RMGBIUhJ6rZqn7Dy", "mb": 6.5, "r": "강원"}, {"n": "경북대", "id": "101kxATHMBodAabf3fRerTLkKlKJeSMmX", "mb": 2.1, "r": "대구·경북"}, {"n": "경상국립대", "id": "1-OzYOrMgEqmoG_qvbGPSgnY8jR7LOHxv", "mb": 1.6, "r": "부산·울산·경남"}, {"n": "경성대", "id": "1F9siLSZvyRyjTNWKiVttXwlBJI2bW270", "mb": 1.3, "r": "부산·울산·경남"}, {"n": "경운대", "id": "1EKEq10KTDNgTugV28CG9rl68Az5lcuiq", "mb": 0.5, "r": "대구·경북"}, {"n": "경인교대", "id": "1LhTE8KWbjSoed4ZYjkEAN4_Yfy0dLKtu", "mb": 0.5, "r": "경기·인천"}, {"n": "경일대", "id": "1pSYFKsYe4z_5auQoW0wKhZuHpnXbS3eF", "mb": 36.1, "r": "대구·경북"}, {"n": "경희대", "id": "1DnhEB-g2v4koUwKsTW8Wyb_SEw5t30TL", "mb": 19.9, "r": "서울"}, {"n": "계명대", "id": "1RxbqhwlIyYQ7CAs66t9MlNH3hinXsUie", "mb": 10.3, "r": "대구·경북"}, {"n": "고려대", "id": "1qknEhiLxYlTPqH0UyrgiDEellRYBIZ_t", "mb": 0.8, "r": "서울"}, {"n": "고려대(세종)", "id": "1XvWzdMck71SR_qEOTGd59wDaC_pEEJRK", "mb": 0.9, "r": "대전·충청·세종"}, {"n": "고신대", "id": "17Fv_5YiKi-2IjSR1iZUUOKFw1BY3Mf5z", "mb": 32.5, "r": "부산·울산·경남"}, {"n": "공주대", "id": "1X6it8p3TMuRtfpgoZ6uetIPX8FL7NYNv", "mb": 2.3, "r": "대전·충청·세종"}, {"n": "광운대", "id": "1WKhoSD-_sqkt8JHtOuZY1JRGJF1Vm_9L", "mb": 3.2, "r": "서울"}, {"n": "교통대", "id": "14py2pymlUd2RkJbr_tNgQ-1wqQ3OCrdc", "mb": 1.4, "r": "대전·충청·세종"}, {"n": "국립경국대", "id": "19kU5TA8yftxTTDDd0qFm-61fu50BtDJ1", "mb": 18.9, "r": "대구·경북"}, {"n": "국립군산대", "id": "1NweETVZ_WKh5YjvaAIn6peB4tYVfBlod", "mb": 29.0, "r": "광주·전라"}, {"n": "국립금오공과대", "id": "1R-gse71fvnE1GZ5Yqrwn_t4oyZ-8o3e1", "mb": 0.6, "r": "대구·경북"}, {"n": "국립부경대", "id": "1QsvcpYqLy3OfLqGhbaMlAdW_cSaj9G_X", "mb": 0.9, "r": "부산·울산·경남"}, {"n": "국립순천대", "id": "1Hsz6daG7WNHqOZv2u0-oX_VBYQ9NZiXB", "mb": 24.0, "r": "광주·전라"}, {"n": "국립한밭대", "id": "1WRpRq4fpALGdEt-HuFvrpNs-BDHUpFDM", "mb": 2.2, "r": "대전·충청·세종"}, {"n": "국민대", "id": "1XGJQnDtzbzOmDi9xCplclAPBHB7a68CJ", "mb": 1.4, "r": "서울"}, {"n": "극동대", "id": "1oH6ij8Cb0NJkGzenfFwW7omCdOEJ1Kyb", "mb": 58.1, "r": "대전·충청·세종"}, {"n": "김천대", "id": "1BJNeAzfIRXMB3xXSritDCGvST39XJHCx", "mb": 0.7, "r": "대구·경북"}, {"n": "나사렛대", "id": "1Eay4BzxH6mMXTiKNziuk6kUjXe15RdTA", "mb": 10.0, "r": "대전·충청·세종"}, {"n": "남부대", "id": "1D4bE8oEUB4YRhU3q58uP2aAA3cX2JhWA", "mb": 0.2, "r": "광주·전라"}, {"n": "남서울대", "id": "15PD-MgGxgszCzhPnTMpPOUVxOm4gRTLQ", "mb": 0.5, "r": "대전·충청·세종"}, {"n": "단국대", "id": "1hbLQAytMIcqs9fCuuBjHTwuhzOG0bWuq", "mb": 6.8, "r": "경기·인천"}, {"n": "단국대(천안)", "id": "1Zn0oZTJGFmpgY9xHxSSUFT3qa-v2LDk9", "mb": 5.0, "r": "대전·충청·세종"}, {"n": "대구가톨릭대", "id": "1GTu7B33jyUyya4wIA7b1n_Mh1wUo_EJN", "mb": 1.0, "r": "대구·경북"}, {"n": "대구교대", "id": "1WLFOQGrKUDAXx0wTwXc1bttHn7pjxBRk", "mb": 0.5, "r": "대구·경북"}, {"n": "대구대", "id": "118j-Ax6dMu60dHKQJg_BhfOfHN9KjZEJ", "mb": 22.3, "r": "대구·경북"}, {"n": "대구한의대", "id": "1Ngfd75kTD3uIHN3Mak3edq5A46u8NEa0", "mb": 0.6, "r": "대구·경북"}, {"n": "대전대", "id": "1YMOSJf4s-kL5y4XfwK7nj8h7DNzOC1Ks", "mb": 7.1, "r": "대전·충청·세종"}, {"n": "덕성여대", "id": "16m4cdWH6aEpKv04taOO_cRNWPslNDZAv", "mb": 1.1, "r": "서울"}, {"n": "동국대", "id": "1H6sMxyu8mkmC-T1h85E1YfJoUS62G1zs", "mb": 2.5, "r": "서울"}, {"n": "동덕여대", "id": "1W8kV0aIOQsMS6uHJLzfaOnhuGBHUWq7n", "mb": 0.5, "r": "서울"}, {"n": "동명대", "id": "1Y7-QhqSobY6z5vwmjdxexcFvWUUhLMuL", "mb": 5.8, "r": "부산·울산·경남"}, {"n": "동서대", "id": "1KUDLJpqUwq3BXSUZL2uXV7z77hlEtVfw", "mb": 2.9, "r": "부산·울산·경남"}, {"n": "동신대", "id": "1nhn2HAvVMTLpY_vrBGqkBeNdvNGRf7F8", "mb": 0.5, "r": "광주·전라"}, {"n": "동아대", "id": "1-cvw1ykp3Rdb3Hj6aTOcpFHjTFqNBoGX", "mb": 2.3, "r": "부산·울산·경남"}, {"n": "동양대", "id": "19kRj0W1Z36D-j1ki0uhkwaDR7HijHmZf", "mb": 0.4, "r": "대구·경북"}, {"n": "동의대", "id": "1d01Awhs0A7lTKXmEPxt-oQ1kERkpmKDH", "mb": 1.2, "r": "부산·울산·경남"}, {"n": "명지대", "id": "12VRA4xr1fvjY1hLwDy0ZGK9hexX53BOi", "mb": 0.9, "r": "서울"}, {"n": "목원대", "id": "1QtIXTRgpH_zZg-QL-nJDpkTVG_aVwZ8j", "mb": 1.2, "r": "대전·충청·세종"}, {"n": "목포가톨릭대", "id": "1V1fLi7T8lhwM7kyO1niJwm06k7qptI2x", "mb": 9.7, "r": "광주·전라"}, {"n": "목포대", "id": "1BzAQi9ZB2cCkc51bMHpb7spNCAzugRjI", "mb": 60.7, "r": "광주·전라"}, {"n": "백석대", "id": "1sG6THDZ9_6iSofllDYRYgHIIJU0AZcCq", "mb": 3.6, "r": "대전·충청·세종"}, {"n": "부산가톨릭대", "id": "1onD75Ih89EUU2cGhj30yGiXVErWHSSoH", "mb": 0.0, "r": "부산·울산·경남"}, {"n": "부산교대", "id": "1VSl2PZec9e-ji6cih82Yrmj0Xs1xw2XD", "mb": 11.2, "r": "부산·울산·경남"}, {"n": "부산대", "id": "1kYq-DItR-vK-o0IvybFVbE5CyU3UpPK8", "mb": 1.5, "r": "부산·울산·경남"}, {"n": "부산외대", "id": "1o_msEm_21KmQlOkSAOr2JZlvuZJnOFPW", "mb": 59.9, "r": "부산·울산·경남"}, {"n": "삼육대", "id": "1NpTTDviisFnTBPBPG_ecDeEneA2g64ER", "mb": 8.2, "r": "서울"}, {"n": "상명대", "id": "16_unuOojB0eXXxdMu8Wlb6tkKJd36WA7", "mb": 1.1, "r": "서울"}, {"n": "상명대(천안)", "id": "1JeMYudNvyz3syzTls1lIHIRH6e_TMC9x", "mb": 1.2, "r": "대전·충청·세종"}, {"n": "상지대", "id": "1lQb940g1ibsaTCsGlWEov2Xdvt7SZvck", "mb": 38.3, "r": "강원"}, {"n": "서강대", "id": "1Ht-xbIrzZ-5CivMurJXOiqgj9zGuvuSf", "mb": 0.8, "r": "서울"}, {"n": "서경대", "id": "1CnAY20B-s_JrNEYGSUZ4JkMDIruYsBos", "mb": 6.0, "r": "서울"}, {"n": "서울과기대", "id": "1RA3Lldv3FBqJJd2aHniLiATwJGvnzYbb", "mb": 1.9, "r": "서울"}, {"n": "서울교대", "id": "14ChL6nczDHfn_DSUO5Dwwb9bQBVdZOrb", "mb": 1.0, "r": "서울"}, {"n": "서울대", "id": "1Trx9oE-0UJReTU5K121QZlUYyfQyUrzh", "mb": 1.8, "r": "서울"}, {"n": "서울시립대", "id": "1bOrAEyTwkFASSgXxP3cvXYfFdpbtDXei", "mb": 2.6, "r": "서울"}, {"n": "서울여대", "id": "1nGE_ZTnPW8kG_tjUlY0L_4GJKI3tMHG4", "mb": 21.1, "r": "서울"}, {"n": "서원대", "id": "1JID2zNc105YVGafe0pVFyv2WnBMg3cGS", "mb": 5.4, "r": "대전·충청·세종"}, {"n": "선문대", "id": "1bGHrTv49yQESnKo9m5UXGEDU9Sxe1Lqu", "mb": 24.3, "r": "대전·충청·세종"}, {"n": "성결대", "id": "19CWqzan3ODKsQTn-z9P5XXNUeTGGyBRx", "mb": 6.8, "r": "경기·인천"}, {"n": "성균관대", "id": "1-icwb0ahTPnZAyJJjLs0oX7Xc-VncF41", "mb": 8.6, "r": "서울"}, {"n": "성신여대", "id": "1PY8pld8ig5udV1YLmdzjItdtQq4ANllN", "mb": 1.7, "r": "서울"}, {"n": "세명대", "id": "1PyYVRUqhIioN5ksfachX_m1OI_qYj12i", "mb": 66.9, "r": "대전·충청·세종"}, {"n": "세종대", "id": "1NPhEcxHePanUle1ztfLVxGGP9Q5H3zPR", "mb": 1.0, "r": "서울"}, {"n": "수원가톨릭대", "id": "1GcQR-JHoUaRE1QHAYh93svJeg6LSSHYM", "mb": 0.6, "r": "경기·인천"}, {"n": "수원대", "id": "1V_54q11PHixXikNpd7dCp4zvjNV8epVK", "mb": 3.8, "r": "경기·인천"}, {"n": "숙명여대", "id": "1L6P63OrbJgIBXHr1OJ-JwHgsrEW3WLmG", "mb": 1.1, "r": "서울"}, {"n": "순천향대", "id": "1IWFZorHagdlarEwZv5Rsyf2gTbgsMq-w", "mb": 1.3, "r": "대전·충청·세종"}, {"n": "숭실대", "id": "1WOnp7Du2PLQ7LidmY_fJU3nsegTqFVy4", "mb": 2.9, "r": "서울"}, {"n": "신한대", "id": "1neAPHETkduiTR-AcO69OXsjrig-qX6If", "mb": 1.1, "r": "경기·인천"}, {"n": "아주대", "id": "1zcd3yvMaTt5zzisOIhY5o4UEis_sJ6N5", "mb": 1.7, "r": "경기·인천"}, {"n": "안양대", "id": "1Y1woZHiDxQlBl5ORafefKGsPuFbKl3q3", "mb": 19.5, "r": "경기·인천"}, {"n": "연세대", "id": "1ix01KBzMlIaCImCaoznUTKyDu7potI_t", "mb": 1.8, "r": "서울"}, {"n": "연세대(미래)", "id": "1py4T51Xxi2r4QepV_HnIpluTeiuj4vLp", "mb": 1.8, "r": "강원"}, {"n": "영남대", "id": "10lPs21RvNuYfNAULJ-ARGwIPJbVBTw4_", "mb": 29.1, "r": "대구·경북"}, {"n": "용인대", "id": "1-t6x9VkDEJYgA0yihpQxR1JxaYUn1CqA", "mb": 1.7, "r": "경기·인천"}, {"n": "우석대", "id": "1PmPAgtGacnRPtChKFbBOyRTZkMHavUld", "mb": 2.1, "r": "광주·전라"}, {"n": "우송대", "id": "1jOomeHmn8AW1bJiwORf75IFcT1dJtf3L", "mb": 10.2, "r": "대전·충청·세종"}, {"n": "위덕대", "id": "1-cX5_pRirmiHJTHh25WxEe2qIK6WVj8S", "mb": 0.3, "r": "대구·경북"}, {"n": "이화여대", "id": "13DFyRPriKgIiwnA5IclFbROnRwt_EFuI", "mb": 1.7, "r": "서울"}, {"n": "인제대", "id": "1dYvJwMHbZ6BJ085SXUCv2dIsIa2blBXI", "mb": 0.9, "r": "부산·울산·경남"}, {"n": "인천가톨릭대", "id": "18K6Qb0SKosxcS7Qzw3tMMF_XH--Xcjid", "mb": 1.8, "r": "경기·인천"}, {"n": "인천대", "id": "1uz8OmquDuh_qHOze1mVHZy726l1QcAUp", "mb": 14.0, "r": "경기·인천"}, {"n": "인하대", "id": "1M0pzuic4dZYN785YXCRMkuMkGIMm7vUU", "mb": 2.4, "r": "경기·인천"}, {"n": "전남대", "id": "1pj3qrYCaeTiFRpGD1Xg1DilvKiWoq50n", "mb": 16.1, "r": "광주·전라"}, {"n": "전북대", "id": "1tutZvB5En2wO5-wpsmzl8KTFEZferdI1", "mb": 4.7, "r": "광주·전라"}, {"n": "전주교대", "id": "1y0Rz9CAZM2WvrPIIM7SP5IR9mHJyrHAf", "mb": 0.6, "r": "광주·전라"}, {"n": "제주국제대", "id": "1R7ovHxW4SxPstNgBD4ovdDa4kckxMDO9", "mb": 1.1, "r": "제주"}, {"n": "제주대", "id": "1ijTv2B0Jdu0nxUxZ16CEVMK-d-ja_KcU", "mb": 2.9, "r": "제주"}, {"n": "중부대", "id": "1mu6WcPjiKjidZm0AnTTlcHCCv2KZVO6_", "mb": 0.7, "r": "대전·충청·세종"}, {"n": "중앙대(서울 안성)", "id": "1eLXASbxNPN9w8nueUjzzL_HgaI8JSHjR", "mb": 12.0, "r": "서울"}, {"n": "진주교대", "id": "1FGKOZkH2mmi0xsdPdS4FdUU-4VkAvXnO", "mb": 2.8, "r": "부산·울산·경남"}, {"n": "차의과학대", "id": "1KCz5cvmqwIqEUAzE8SDuRx4afmvoSHqj", "mb": 0.6, "r": "경기·인천"}, {"n": "창원대", "id": "1dtuwq6e3aBdBfJ33MyVNgajlcJMjZlRR", "mb": 5.7, "r": "부산·울산·경남"}, {"n": "청주교대", "id": "1k-MzHGfiYO3JKTohcLMlXcuu70WgEUJI", "mb": 0.7, "r": "대전·충청·세종"}, {"n": "청주대", "id": "1a1SE8SiBeEdMVvidLr9W3pmv4pGqCeO0", "mb": 0.5, "r": "대전·충청·세종"}, {"n": "초당대", "id": "1loC43NtkPu9NyJKhBN12s7Q5gUVVzJLW", "mb": 0.4, "r": "광주·전라"}, {"n": "총신대", "id": "11R6hIeadD6w-VUAA2T-YvEyFKxouC7L6", "mb": 9.0, "r": "서울"}, {"n": "춘천교대", "id": "1808jddtGJ5HsVIrTvAH3wUVgNOvt8waN", "mb": 8.4, "r": "강원"}, {"n": "충남대", "id": "1GBg7UB3da05czJ4XVfo3t4ySxuo2AurV", "mb": 1.4, "r": "대전·충청·세종"}, {"n": "충북대", "id": "1yftCm1CjhBgn_cR2vAfxD3HIYj_9KFpk", "mb": 1.2, "r": "대전·충청·세종"}, {"n": "칼빈대", "id": "1Z0aPhZCuqg0IQKQ0gqHYmiuuWVu1Q_Fj", "mb": 0.6, "r": "경기·인천"}, {"n": "평택대", "id": "1r2lxITUPexwMQ-TKyNg9aJRbCnoLSC37", "mb": 0.9, "r": "경기·인천"}, {"n": "한경국립대", "id": "1ye5p6SxjizYh4V3E-gw8Vxb9Hx_fPS3i", "mb": 2.6, "r": "경기·인천"}, {"n": "한국공학대", "id": "1xwkTL7jmYWy_xXr54ddnHeMd87BHa5W_", "mb": 0.7, "r": "경기·인천"}, {"n": "한국교원대", "id": "1d991y-jGtdQqxLkOww3lvZsAw1-DT9Xw", "mb": 3.2, "r": "대전·충청·세종"}, {"n": "한국기술교대", "id": "1z33qMqgb8ERWQdCwTy8E-m8oNLKqC8CG", "mb": 14.6, "r": "대전·충청·세종"}, {"n": "한국예술종합학교", "id": "1QFRZS7ncoE0g-kCcma8-ooYP5CTwVww0", "mb": 1.6, "r": "서울"}, {"n": "한국외대", "id": "1dyDBkeQHOfe8yxW3ajlTY3xKbwuEsAp_", "mb": 2.1, "r": "서울"}, {"n": "한국전통문화대", "id": "1ML8eFMbz9uHVXLVa9pL6eEbrvJ46mz5p", "mb": 1.0, "r": "대전·충청·세종"}, {"n": "한국체대", "id": "13N2G1JZdSBt2gmoA2dr_vi3RN5s4nyT1", "mb": 1.1, "r": "서울"}, {"n": "한국침례신학대", "id": "1hkAAi3xaF6mAPEuNFKX0HgGhEwIz_vjs", "mb": 0.4, "r": "대전·충청·세종"}, {"n": "한국해양대", "id": "1PSd71sY0GGUzT9Do-z2UdagEojzNKoVK", "mb": 0.7, "r": "부산·울산·경남"}, {"n": "한남대", "id": "13R-U41CfzV8IaUX_zAPbFEIOsVcN1e4Z", "mb": 16.5, "r": "대전·충청·세종"}, {"n": "한동대", "id": "15GYjEVIfif7XCJBKqlTKSP97FsmWkti-", "mb": 8.4, "r": "대구·경북"}, {"n": "한라대", "id": "1ZyGO-FdXdJzj2zr9UsRk5hsbQHxhluJs", "mb": 0.5, "r": "강원"}, {"n": "한림대", "id": "1hrD0rUsJD9vZN4YDlO84fg8nAR7GAi0C", "mb": 26.8, "r": "강원"}, {"n": "한서대", "id": "16v-Hy0wd-xfxzJ1draq16FeKRjPRUeFn", "mb": 0.4, "r": "대전·충청·세종"}, {"n": "한성대", "id": "1wt8kDDs7AzdRa5t8kPQtj_j1oDLj9wPs", "mb": 2.0, "r": "서울"}, {"n": "한세대", "id": "1CaC1kVvWTLSlOFQ5DjaAUFVSk0LvifAi", "mb": 0.7, "r": "경기·인천"}, {"n": "한신대", "id": "1CHoIJiTGMRDLN1kc2oCBHhjljsiFW4OJ", "mb": 19.5, "r": "경기·인천"}, {"n": "한양대", "id": "1XGbqc_x5_DzDHa3vWgh--DVchtW4H3ce", "mb": 1.7, "r": "서울"}, {"n": "한양대(에리카)", "id": "1rbMkL0m1aWrGWZEh_qBGSduvmTkZHdeT", "mb": 24.7, "r": "경기·인천"}, {"n": "협성대", "id": "1Z4KhO-uwBm58PB96-KBvJGomck10FLGc", "mb": 0.6, "r": "경기·인천"}, {"n": "호서대", "id": "1uboAqhSv3LIXO2PuyleBWQcolEG62IUF", "mb": 9.0, "r": "대전·충청·세종"}, {"n": "호원대", "id": "1SNv5nJp4YAJyO4c4loICbNagaqwh6tJf", "mb": 0.5, "r": "광주·전라"}, {"n": "홍익대(서울 세종)", "id": "1H3GOLKv2j6ONzmwDJ72wp-eKclla0WSW", "mb": 5.2, "r": "서울"}, {"n": "화성의과학대", "id": "1fnaq-hEUhpFw7onYVjdu3vXGfd6yiUBN", "mb": 0.4, "r": "경기·인천"}];
+const VIEW = id => `https://drive.google.com/file/d/${id}/view`;
+const DL   = id => `https://drive.google.com/uc?export=download&id=${id}`;
+
+/* ---- 초성 추출 ---- */
+const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+function toCho(s){
+  let r="";
+  for(const ch of s){
+    const c=ch.charCodeAt(0);
+    if(c>=0xAC00&&c<=0xD7A3){ r+=CHO[Math.floor((c-0xAC00)/588)]; }
+    else r+=ch;
+  }
+  return r;
+}
+const isChoOnly = q => /^[ㄱ-ㅎ]+$/.test(q);
+
+/* ---- 권역 설정 ---- */
+const REGION_ORDER=['서울','경기·인천','강원','대전·충청·세종','대구·경북','부산·울산·경남','광주·전라','제주'];
+const REGION_COLOR={
+  '서울':'#0D2B6E','경기·인천':'#2b6a8f','강원':'#3a7d5d','대전·충청·세종':'#b07d2a',
+  '대구·경북':'#b1503a','부산·울산·경남':'#2f6db5','광주·전라':'#7a4d8c','제주':'#1f8a8a'
+};
+let curRegion='전체';
+
+/* ---- 즐겨찾기 (localStorage, 안전 래핑) ---- */
+let favs={};
+try{ favs=JSON.parse(localStorage.getItem('susi2027_favs')||'{}'); }catch(e){ favs={}; }
+function saveFavs(){ try{ localStorage.setItem('susi2027_favs',JSON.stringify(favs)); }catch(e){} }
+
+let onlyFav=false;
+
+const grid=document.getElementById('grid');
+const qEl=document.getElementById('q');
+const cntEl=document.getElementById('cnt');
+const regionbar=document.getElementById('regionbar');
+
+function bigSize(mb){ return mb>=30; }
+
+/* ---- 권역 칩 생성 ---- */
+function buildChips(){
+  const counts={};
+  DATA.forEach(d=>counts[d.r]=(counts[d.r]||0)+1);
+  let html=`<button class="chip on" data-r="전체"><span class="dot" style="background:var(--mute)"></span>전체 <span class="cnt">${DATA.length}</span></button>`;
+  REGION_ORDER.forEach(r=>{
+    const c=counts[r]||0; if(!c) return;
+    html+=`<button class="chip" data-r="${r}" style="--rc:${REGION_COLOR[r]}"><span class="dot"></span>${r} <span class="cnt">${c}</span></button>`;
+  });
+  regionbar.innerHTML=html;
+}
+
+function render(){
+  const raw=qEl.value.trim().toLowerCase();
+  const cho=isChoOnly(raw);
+  let list=DATA.filter(d=>{
+    if(onlyFav && !favs[d.id]) return false;
+    if(curRegion!=='전체' && d.r!==curRegion) return false;
+    if(!raw) return true;
+    const name=d.n.toLowerCase();
+    if(name.includes(raw)) return true;
+    if(cho && toCho(d.n).toLowerCase().includes(raw)) return true;
+    return false;
+  });
+  cntEl.textContent=list.length;
+
+  if(list.length===0){
+    grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="big">검색 결과가 없습니다</div><div>대학명·초성 또는 권역을 다시 확인해 주세요</div></div>';
+    return;
+  }
+
+  grid.innerHTML=list.map(d=>{
+    const on=favs[d.id]?'on':'';
+    const big=bigSize(d.mb)?'big':'';
+    const rc=REGION_COLOR[d.r]||'var(--mute)';
+    return `<div class="card" data-view="${VIEW(d.id)}" style="--rc:${rc}">
+      <div class="star ${on}" data-fav="${d.id}" title="즐겨찾기">
+        <svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5 4.7 1.3 7L12 17.8 5.4 21l1.3-7-5-4.7 7-.9z"/></svg>
+      </div>
+      <div class="rtag"><span class="dot"></span>${d.r}</div>
+      <div class="uname">${d.n}</div>
+      <div class="crow">
+        <span class="size ${big}">${d.mb.toFixed(1)} MB</span>
+        <span class="open">바로보기 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg></span>
+      </div>
+      <a class="dl" href="${DL(d.id)}" data-stop="1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
+        다운로드
+      </a>
+    </div>`;
+  }).join('');
+}
+
+/* 권역 칩 클릭 */
+regionbar.addEventListener('click',e=>{
+  const chip=e.target.closest('.chip'); if(!chip) return;
+  curRegion=chip.dataset.r;
+  regionbar.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===chip));
+  render();
+});
+
+/* 이벤트 위임 */
+grid.addEventListener('click',e=>{
+  const star=e.target.closest('.star');
+  if(star){
+    const id=star.dataset.fav;
+    if(favs[id]) delete favs[id]; else favs[id]=1;
+    saveFavs(); render();
+    return;
+  }
+  if(e.target.closest('.dl')) return; // 다운로드는 기본 동작
+  const card=e.target.closest('.card');
+  if(card){ window.open(card.dataset.view,'_blank','noopener'); }
+});
+
+qEl.addEventListener('input',render);
+
+document.getElementById('favToggle').addEventListener('click',function(){
+  onlyFav=!onlyFav;
+  this.classList.toggle('on',onlyFav);
+  render();
+});
+
+buildChips();
+render();
+
+/* ===== 헤더 별 입자 캔버스 ===== */
+(function(){
+  const hero=document.querySelector('.hero');
+  const canvas=document.getElementById('stars');
+  if(!hero||!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W=0,H=0,dpr=1,parts=[],raf=null;
+
+  function resize(){
+    const r=hero.getBoundingClientRect();
+    W=r.width; H=r.height;
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    canvas.width=W*dpr; canvas.height=H*dpr;
+    canvas.style.width=W+'px'; canvas.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    init();
+  }
+  function init(){
+    const density=W<600?0.045:0.07;        // 모바일은 입자 수 줄임
+    const n=Math.min(110,Math.round((W/16)*density*16));
+    const count=W<600?Math.min(45,n):Math.min(85,n);
+    parts=[];
+    for(let i=0;i<count;i++){
+      const gold=Math.random()<0.22;
+      parts.push({
+        x:Math.random()*W, y:Math.random()*H,
+        r:Math.random()*1.5+0.4,
+        a:Math.random()*0.5+0.2,                 // 기본 투명도
+        tw:Math.random()*Math.PI*2,              // 반짝임 위상
+        tws:Math.random()*0.015+0.005,           // 반짝임 속도
+        vx:(Math.random()-0.5)*0.12,             // 느린 표류
+        vy:-(Math.random()*0.10+0.03),           // 위로 천천히
+        gold:gold
+      });
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of parts){
+      p.tw+=p.tws;
+      const tw=0.6+0.4*Math.sin(p.tw);
+      ctx.globalAlpha=p.a*tw;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.gold?'#e0c878':'#dfe6ff';
+      ctx.fill();
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.y< -4){p.y=H+4;p.x=Math.random()*W;}
+      if(p.x< -4)p.x=W+4; else if(p.x>W+4)p.x=-4;
+    }
+    ctx.globalAlpha=1;
+    raf=requestAnimationFrame(draw);
+  }
+  function start(){
+    if(reduce){ resize(); // 정적 한 프레임만
+      ctx.clearRect(0,0,W,H);
+      for(const p of parts){ctx.globalAlpha=p.a;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.gold?'#e0c878':'#dfe6ff';ctx.fill();}
+      ctx.globalAlpha=1; return;
+    }
+    if(raf)cancelAnimationFrame(raf);
+    draw();
+  }
+  let rt=null;
+  window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{resize();if(!reduce)start();},200);});
+  // 탭이 백그라운드면 정지(배터리 절약)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(raf){cancelAnimationFrame(raf);raf=null;}}
+    else if(!reduce){start();}
+  });
+  resize(); start();
+})();
+
+</script>
+</body>
+</html>
